@@ -72,18 +72,19 @@ export default function App() {
   }, [voiceOn]);
 
   // 开关语音：点击即解锁浏览器音频策略
-  const toggleVoice = async () => {
+  const toggleVoice = () => {
     if (!voiceOn) {
       console.log("[语音] 开启语音，调用 speakText");
-      // 解锁 Chrome 音频策略
+      // 同步调用 speakText，必须在用户手势同步栈内
+      speakText("语音朗读已开启");
+      // 解锁 Chrome 音频策略（异步，不影响上方同步调用）
       try {
         const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
-        await audioCtx.resume();
+        audioCtx.resume();
         console.log("[语音] AudioContext 已解锁");
       } catch (e) {
         console.warn("[语音] AudioContext 解锁失败", e);
       }
-      speakText("语音朗读已开启");
       setVoiceOn(true);
     } else {
       console.log("[语音] 关闭语音");
