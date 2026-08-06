@@ -47,7 +47,7 @@ export function uid(): string {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-// ===== 全局语音朗读 =====
+// ===== 全局语音朗读（EdgeTTS 优先） =====
 let zhVoice: SpeechSynthesisVoice | null = null;
 let enVoice: SpeechSynthesisVoice | null = null;
 let voicesReady = false;
@@ -56,31 +56,43 @@ function loadVoices() {
   const voices = window.speechSynthesis?.getVoices?.() || [];
   if (!voices.length) return;
   voicesReady = true;
-  // 中文嗓音优先级
+
+  // 中文嗓音优先级：微软 Online Natural（EdgeTTS同款）> 其他
   const zhPreferred = [
-    "Ting-Ting",
+    "Microsoft Xiaoxiao Online (Natural) - Chinese (Mainland)",  // 微软晓晓，最自然
+    "Microsoft Yunxi Online (Natural) - Chinese (Mainland)",     // 微软云希
+    "Microsoft Yunyang Online (Natural) - Chinese (Mainland)",   // 微软云扬
+    "Microsoft Xiaoyi Online (Natural) - Chinese (Mainland)",    // 微软晓伊
+    "Ting-Ting",        // macOS 台湾女声
     "Google 普通话（中国大陆）",
-    "Google Mandarin Chinese",
-    "Microsoft Yaoyao - Chinese (Simplified, PRC)",
-    "Microsoft Huihui - Chinese (Simplified, PRC)",
   ];
   for (const name of zhPreferred) {
     const v = voices.find((v) => v.name === name);
     if (v) { zhVoice = v; break; }
   }
-  if (!zhVoice) zhVoice = voices.find((v) => v.lang.startsWith("zh")) || null;
-  // 英文嗓音优先级
+  if (!zhVoice) {
+    // 兜底：优先 Online Natural 的中文嗓音
+    zhVoice = voices.find((v) => v.lang.startsWith("zh") && /online.*natural/i.test(v.name))
+      || voices.find((v) => v.lang.startsWith("zh")) || null;
+  }
+
+  // 英文嗓音优先级：微软 Online Natural > Google > Samantha
   const enPreferred = [
+    "Microsoft Aria Online (Natural) - English (United States)",   // 微软 Aria
+    "Microsoft Jenny Online (Natural) - English (United States)",  // 微软 Jenny
+    "Microsoft Michelle Online (Natural) - English (United States)",
     "Google UK English Female",
     "Google US English",
     "Samantha",
-    "Microsoft Aria Online (Natural) - English (United States)",
   ];
   for (const name of enPreferred) {
     const v = voices.find((v) => v.name === name);
     if (v) { enVoice = v; break; }
   }
-  if (!enVoice) enVoice = voices.find((v) => v.lang.startsWith("en")) || null;
+  if (!enVoice) {
+    enVoice = voices.find((v) => v.lang.startsWith("en") && /online.*natural/i.test(v.name))
+      || voices.find((v) => v.lang.startsWith("en")) || null;
+  }
 }
 
 if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -88,13 +100,28 @@ if (typeof window !== "undefined" && "speechSynthesis" in window) {
   window.speechSynthesis.onvoiceschanged = loadVoices;
 }
 
-/** 朗读文本：自动按语言（中文/英文）选择嗓音 */
+/** 检查是否有 EdgeTTS 神经网络嗓音可用 */
+function hasEdgeVoice(isChinese: boolean): boolean {
+  if (!voicesReady) loadVoices();
+  const voice = isChinese ? zhVoice : enVoice;
+  return !!voice && /online.*natural/i.test(voice.name);
+}
+
+let audioEl: HTMLAudioElement | null = null;
+
+/** 朗读文本：使用系统 TTS */
 export function speakText(text: string, opts?: { rate?: number; pitch?: number }) {
+  const clean = text.trim();
+  if (!clean) return;
+
+  // 停止当前播放
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+
   if (!("speechSynthesis" in window)) return;
   if (!voicesReady) loadVoices();
-  window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  const isChinese = /[\u4e00-\u9fa5]/.test(text);
+
+  const isChinese = /[\u4e00-\u9fa5]/.test(clean);
+  const u = new SpeechSynthesisUtterance(clean);
   const voice = isChinese ? zhVoice : enVoice;
   if (voice) {
     u.voice = voice;
@@ -108,6 +135,12 @@ export function speakText(text: string, opts?: { rate?: number; pitch?: number }
   window.speechSynthesis.speak(u);
 }
 
+/** 停止所有朗读 */
+export function stopSpeak() {
+  if (audioEl) { audioEl.pause(); audioEl = null; }
+  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+}
+
 /** 去除 emoji 和符号，只保留可朗读的中英文文字 */
 function stripEmoji(text: string): string {
   // 匹配 emoji 及各种符号字符，替换为空格
@@ -117,30 +150,21 @@ function stripEmoji(text: string): string {
     .trim();
 }
 
-/** 判断元素是否包含可朗读的中文/英文文本 */
+/** 判断元素是否包含可朗读的中文/英文文本（只读直接文本，不递归子元素） */
 export function getReadableText(el: HTMLElement): string | null {
   // 排除 input/textarea
   if (el.tagName === "INPUT" || el.tagName === "TEXTAREA") return null;
-  // 只读直接子文本（不递归到子元素，避免朗读整段）
+  // 只读直接子文本节点（不递归到子元素，避免父子都读）
   const directText = Array.from(el.childNodes)
     .filter((n) => n.nodeType === Node.TEXT_NODE)
     .map((n) => n.textContent || "")
     .join("")
     .trim();
-  if (directText) {
-    const cleaned = stripEmoji(directText);
-    // 必须包含中文或英文字母才朗读（纯数字/符号不读）
-    if (cleaned && /[\u4e00-\u9fa5a-zA-Z]/.test(cleaned)) {
-      return cleaned;
-    }
-  }
-  // 如果没有直接文本，尝试整体 textContent（最多 80 字，避免长段落）
-  const fullText = el.textContent?.trim() || "";
-  if (fullText && fullText.length <= 80) {
-    const cleaned = stripEmoji(fullText);
-    if (cleaned && /[\u4e00-\u9fa5a-zA-Z]/.test(cleaned)) {
-      return cleaned;
-    }
+  if (!directText) return null;
+  const cleaned = stripEmoji(directText);
+  // 必须包含中文或英文字母才朗读（纯数字/符号/emoji不读）
+  if (cleaned && /[\u4e00-\u9fa5a-zA-Z]/.test(cleaned)) {
+    return cleaned;
   }
   return null;
 }
