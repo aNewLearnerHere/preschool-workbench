@@ -108,72 +108,38 @@ function hasEdgeVoice(isChinese: boolean): boolean {
 }
 
 let audioEl: HTMLAudioElement | null = null;
-let chromeWarmed = false; // Chrome 语音引擎预热标记
 
-/** Chrome 语音引擎预热（解决首次 speak 静默失败的 bug） */
-function warmUpChrome() {
-  if (chromeWarmed || !("speechSynthesis" in window)) return;
-  chromeWarmed = true;
-  // Chrome bug: 首次 speak 会静默失败，先用空文本预热
-  window.speechSynthesis.cancel();
-  const empty = new SpeechSynthesisUtterance("");
-  window.speechSynthesis.speak(empty);
-  console.log("[语音] Chrome 语音引擎已预热");
-}
-
-/** 朗读文本：使用系统 TTS（Chrome 兼容） */
+/** 朗读文本：使用有道 TTS（<audio> 元素） */
 export function speakText(text: string, opts?: { rate?: number; pitch?: number }) {
   const clean = text.trim();
   if (!clean) return;
 
-  if (!("speechSynthesis" in window)) return;
-
-  // 先预热 Chrome 语音引擎
-  warmUpChrome();
-
   // 停止当前播放
-  window.speechSynthesis.cancel();
-  if (!voicesReady) loadVoices();
+  if (audioEl) { audioEl.pause(); audioEl.remove(); audioEl = null; }
 
-  const isChinese = /[\u4e00-\u9fa5]/.test(clean);
-  const u = new SpeechSynthesisUtterance(clean);
-  const voice = isChinese ? zhVoice : enVoice;
-  if (voice) {
-    u.voice = voice;
-    u.lang = voice.lang;
-  } else {
-    u.lang = isChinese ? "zh-CN" : "en-US";
+  const content = clean.slice(0, 200);
+  const url = `https://dict.youdao.com/dictvoice?audio=${encodeURIComponent(content)}&type=2`;
+  
+  console.log("[语音] 创建 Audio:", url.slice(0, 80));
+  
+  audioEl = new Audio(url);
+  audioEl.playbackRate = opts?.rate ?? 0.9;
+  audioEl.volume = 1;
+  
+  audioEl.oncanplaythrough = () => console.log("[语音] 音频可播放");
+  audioEl.onended = () => console.log("[语音] 播放完成");
+  audioEl.onerror = (e) => console.error("[语音] 播放错误", e, audioEl?.error);
+  
+  const playPromise = audioEl.play();
+  if (playPromise) {
+    playPromise.then(() => console.log("[语音] play() 成功"))
+      .catch((err) => console.error("[语音] play() 被拒绝", err));
   }
-  u.rate = opts?.rate ?? (isChinese ? 0.9 : 0.85);
-  u.pitch = opts?.pitch ?? 1.1;
-  u.volume = 1;
-
-  // Chrome 重试机制：如果 onstart 没触发，200ms 后重试一次
-  let started = false;
-  u.onstart = () => { started = true; console.log("[语音] 开始播放:", clean.slice(0, 20)); };
-  u.onerror = (e) => console.warn("[语音] 播放错误", e);
-  window.speechSynthesis.speak(u);
-
-  setTimeout(() => {
-    if (!started) {
-      console.log("[语音] 首次 speak 未触发，重试...");
-      window.speechSynthesis.cancel();
-      const retry = new SpeechSynthesisUtterance(clean);
-      const rv = isChinese ? zhVoice : enVoice;
-      if (rv) { retry.voice = rv; retry.lang = rv.lang; }
-      else { retry.lang = isChinese ? "zh-CN" : "en-US"; }
-      retry.rate = u.rate;
-      retry.pitch = u.pitch;
-      retry.volume = 1;
-      window.speechSynthesis.speak(retry);
-    }
-  }, 200);
 }
 
 /** 停止所有朗读 */
 export function stopSpeak() {
-  if (audioEl) { audioEl.pause(); audioEl = null; }
-  if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+  if (audioEl) { audioEl.pause(); audioEl.remove(); audioEl = null; }
 }
 
 /** 去除 emoji 和符号，只保留可朗读的中英文文字 */
