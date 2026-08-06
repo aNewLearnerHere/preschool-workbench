@@ -10,14 +10,88 @@ export default function English() {
   const { check, isDone } = useCheckin();
   const done = isDone("t10");
 
-  const speak = (text: string) => {
-    if ("speechSynthesis" in window) {
-      const u = new SpeechSynthesisUtterance(text);
+  // 选最优英文嗓音：优先高质自然人声，避免机械音
+  const pickVoice = () => {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    // 优先级：Google 英式女声 > Google 美式 > Samantha > 任意 en-US/en-GB
+    const preferred = [
+      "Google UK English Female",
+      "Google US English",
+      "Samantha",        // macOS 高质量自然人声
+      "Karen",            // macOS 澳式女声
+      "Microsoft Aria Online (Natural) - English (United States)",
+      "Microsoft Zira - English (United States)",
+    ];
+    for (const name of preferred) {
+      const v = voices.find((v) => v.name === name);
+      if (v) return v;
+    }
+    // 兜底：找第一个 en 系嗓音，优先 female
+    const enFemale = voices.find((v) => v.lang.startsWith("en") && /female|woman|aria|zira|samantha/i.test(v.name));
+    if (enFemale) return enFemale;
+    return voices.find((v) => v.lang.startsWith("en")) || null;
+  };
+
+  // 选最优中文嗓音
+  const pickZhVoice = () => {
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices.length) return null;
+    const preferred = [
+      "Ting-Ting",      // macOS 台湾女声（最自然）
+      "Sin-ji",         // macOS 香港粤语（备用）
+      "Google 普通话（中国大陆）",
+      "Google Mandarin Chinese",
+      "Microsoft Yaoyao - Chinese (Simplified, PRC)",
+      "Microsoft Huihui - Chinese (Simplified, PRC)",
+    ];
+    for (const name of preferred) {
+      const v = voices.find((v) => v.name === name);
+      if (v) return v;
+    }
+    return voices.find((v) => v.lang.startsWith("zh")) || null;
+  };
+
+  const speak = (text: string, zhText?: string) => {
+    if (!("speechSynthesis" in window)) return;
+    window.speechSynthesis.cancel(); // 避免叠加播放
+
+    // 英文朗读
+    const u = new SpeechSynthesisUtterance(text);
+    const voice = pickVoice();
+    if (voice) {
+      u.voice = voice;
+      u.lang = voice.lang;
+    } else {
       u.lang = "en-US";
-      u.rate = 0.8;
-      speechSynthesis.speak(u);
+    }
+    u.rate = 0.85;   // 稍慢，适合孩子跟读
+    u.pitch = 1.1;   // 略高音调，更亲切
+    u.volume = 1;
+    speechSynthesis.speak(u);
+
+    // 中文翻译朗读（英文读完后再读）
+    if (zhText) {
+      const z = new SpeechSynthesisUtterance(zhText);
+      const zhVoice = pickZhVoice();
+      if (zhVoice) {
+        z.voice = zhVoice;
+        z.lang = zhVoice.lang;
+      } else {
+        z.lang = "zh-CN";
+      }
+      z.rate = 0.9;
+      z.pitch = 1.1;
+      z.volume = 1;
+      speechSynthesis.speak(z);
     }
   };
+
+  // 嗓音列表是异步加载的，提前触发一次
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.getVoices();
+    window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+  }
 
   return (
     <div className="min-h-full p-6 space-y-5">
@@ -56,9 +130,9 @@ export default function English() {
                     {p.en}
                   </span>
                   <button
-                    onClick={() => speak(p.en)}
+                    onClick={() => speak(p.en, p.zh)}
                     className="text-grass hover:scale-125 transition-transform"
-                    title="朗读"
+                    title="朗读英文+中文"
                   >
                     🔊
                   </button>
@@ -81,7 +155,7 @@ export default function English() {
             <div
               key={i}
               className="rounded-blob bg-gradient-to-br from-grass/10 to-sky/10 p-4 text-center hover:scale-105 transition-transform cursor-pointer"
-              onClick={() => speak(w.word)}
+              onClick={() => speak(w.word, w.zh)}
             >
               <div className="text-4xl mb-1">{w.emoji}</div>
               <div className="font-fred text-lg font-bold text-grass-dark">
