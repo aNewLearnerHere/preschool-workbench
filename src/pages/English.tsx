@@ -1,0 +1,104 @@
+import PageHeader from "@/components/PageHeader";
+import { useCheckin } from "@/hooks/useCheckin";
+import { pickByDay, today } from "@/lib/utils";
+import { dailyPhrases, dailyWords } from "@/data/english";
+
+export default function English() {
+  const date = today();
+  const phrases = dailyPhrases(date);
+  const words = dailyWords(date);
+  const { check, isDone } = useCheckin();
+  const done = isDone("t10");
+
+  const speak = (text: string) => {
+    if ("speechSynthesis" in window) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = "en-US";
+      u.rate = 0.8;
+      speechSynthesis.speak(u);
+    }
+  };
+
+  return (
+    <div className="min-h-full p-6 space-y-5">
+      <PageHeader
+        icon="🌍"
+        title="每日英语"
+        subtitle="5句亲子英语 + 5个新单词，每天更新"
+        color="grass"
+        right={
+          <button
+            onClick={() => check("t10", "每日英语")}
+            className={`rounded-mega px-5 py-2.5 font-bold shadow-pop-sm btn-3d ${
+              done ? "bg-white text-grass" : "bg-white/90 text-grass-dark"
+            }`}
+          >
+            {done ? "✅ 今日已完成" : "打卡完成"}
+          </button>
+        }
+      />
+
+      {/* 亲子短句 */}
+      <div className="card p-6">
+        <h2 className="font-cute text-xl text-ink mb-4">
+          🗣️ 亲子英语短句
+        </h2>
+        <div className="space-y-3">
+          {phrases.map((p, i) => (
+            <div
+              key={i}
+              className="flex items-center gap-4 rounded-mega bg-cream p-4 hover:bg-grass/10 transition-colors"
+            >
+              <span className="text-3xl">{p.emoji}</span>
+              <div className="flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-fred text-xl font-bold text-grass-dark">
+                    {p.en}
+                  </span>
+                  <button
+                    onClick={() => speak(p.en)}
+                    className="text-grass hover:scale-125 transition-transform"
+                    title="朗读"
+                  >
+                    🔊
+                  </button>
+                </div>
+                <p className="text-sm text-ink-soft">{p.zh}</p>
+              </div>
+              <span className="rounded-full bg-grass/20 px-3 py-1 text-xs font-bold text-grass-dark">
+                {p.scene}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* 单词卡 */}
+      <div className="card p-6">
+        <h2 className="font-cute text-xl text-ink mb-4">📚 每日单词</h2>
+        <div className="grid grid-cols-5 gap-3">
+          {words.map((w, i) => (
+            <div
+              key={i}
+              className="rounded-blob bg-gradient-to-br from-grass/10 to-sky/10 p-4 text-center hover:scale-105 transition-transform cursor-pointer"
+              onClick={() => speak(w.word)}
+            >
+              <div className="text-4xl mb-1">{w.emoji}</div>
+              <div className="font-fred text-lg font-bold text-grass-dark">
+                {w.word}
+              </div>
+              <div className="text-xs text-sky-dark font-mono">/{w.phonetic}/</div>
+              <div className="text-sm text-ink-soft mt-1">{w.zh}</div>
+              <div className="text-[10px] text-ink-light mt-1">
+                {w.sentence}
+              </div>
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-center text-xs text-ink-light">
+          👆 点击单词卡可以听发音哦！
+        </p>
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,108 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  font-family: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "Segoe UI",
+    Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  line-height: 1.6;
+  font-weight: 400;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: #fff9f0;
+  color: #3d3d4e;
+  overflow: hidden;
+}
+
+/* 奶油背景 + 云朵纹理 */
+.bg-magic {
+  background-color: #fff9f0;
+  background-image: radial-gradient(
+      circle at 15% 20%,
+      rgba(84, 160, 255, 0.08) 0%,
+      transparent 40%
+    ),
+    radial-gradient(circle at 85% 80%, rgba(255, 107, 157, 0.08) 0%, transparent 40%),
+    radial-gradient(circle at 50% 50%, rgba(255, 184, 77, 0.06) 0%, transparent 50%);
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 184, 77, 0.4);
+  border-radius: 10px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 184, 77, 0.6);
+  background-clip: padding-box;
+}
+
+/* 卡片基础 */
+.card {
+  background: white;
+  border-radius: 1.5rem;
+  box-shadow: 0 8px 30px -6px rgba(0, 0, 0, 0.1);
+  border: 3px solid rgba(0, 0, 0, 0.04);
+}
+
+/* 3D 按钮按下效果 */
+.btn-3d {
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.btn-3d:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 0 rgba(0, 0, 0, 0.12) !important;
+}
+
+/* 描红画板 */
+.canvas-grid {
+  background-image: linear-gradient(
+      rgba(84, 160, 255, 0.15) 1px,
+      transparent 1px
+    ),
+    linear-gradient(90deg, rgba(84, 160, 255, 0.15) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* 星星飘落 */
+.star-fall {
+  position: fixed;
+  pointer-events: none;
+  font-size: 24px;
+  animation: starFall 1.2s ease-out forwards;
+  z-index: 9999;
+}
+@keyframes starFall {
+  0% {
+    transform: translateY(0) scale(0.5) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(200px) scale(1.2) rotate(360deg);
+    opacity: 0;
+  }
+}
