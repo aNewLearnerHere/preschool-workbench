@@ -71,26 +71,27 @@ export default function App() {
     };
   }, [voiceOn]);
 
-  // 开关语音：使用原生 DOM 事件确保 Chrome 能识别用户手势
-  useEffect(() => {
-    const btn = document.getElementById("voice-toggle-btn");
-    if (!btn) return;
-    const handler = () => {
-      if (!voiceOn) {
-        console.log("[语音] 开启语音（原生事件）");
-        speakText("语音朗读已开启");
-        setVoiceOn(true);
-      } else {
-        console.log("[语音] 关闭语音");
-        stopSpeak();
-        setVoiceOn(false);
+  // 开关语音：点击即解锁浏览器音频策略
+  const toggleVoice = () => {
+    if (!voiceOn) {
+      console.log("[语音] 开启语音，调用 speakText");
+      // 同步调用 speakText，必须在用户手势同步栈内
+      speakText("语音朗读已开启");
+      // 解锁 Chrome 音频策略（异步，不影响上方同步调用）
+      try {
+        const audioCtx = new (window.AudioContext || (window as any).webkitAudioContext)();
+        audioCtx.resume();
+        console.log("[语音] AudioContext 已解锁");
+      } catch (e) {
+        console.warn("[语音] AudioContext 解锁失败", e);
       }
-    };
-    btn.addEventListener("click", handler);
-    return () => btn.removeEventListener("click", handler);
-  }, [voiceOn]);
-
-  const toggleVoice = () => {}; // 占位，实际由原生事件处理
+      setVoiceOn(true);
+    } else {
+      console.log("[语音] 关闭语音");
+      stopSpeak();
+      setVoiceOn(false);
+    }
+  };
 
   return (
     <BrowserRouter>
