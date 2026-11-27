@@ -116,7 +116,9 @@ export default function Chinese() {
                   <p className="text-lg text-sky-dark tracking-wider font-mono">
                     {poem.pinyin[i]}
                   </p>
-                  <p className="font-cute text-3xl text-ink mt-1">{line}</p>
+                  <p className="font-cute inline-block cursor-pointer select-none text-3xl text-ink mt-1 transition-all duration-300 hover:scale-125 hover:text-peach-dark active:scale-125 active:text-peach-dark">
+                    {line}
+                  </p>
                 </div>
               ))}
               <div className="mt-4 rounded-mega bg-cream p-4">
