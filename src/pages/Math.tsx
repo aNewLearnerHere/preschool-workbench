@@ -6,6 +6,7 @@ import { genQuestions, thinkingQuestions, type MathQuestion } from "@/data/math"
 import { cheerScreen, shakeScreen } from "@/components/FullScreenFeedback";
 import MathExplainer from "@/components/MathExplainer";
 import CompareExplainer from "@/components/CompareExplainer";
+import ThinkExplainer from "@/components/ThinkExplainer";
 import { shuffle, pickByDay, today, randInt } from "@/lib/utils";
 
 const tabs = [
@@ -133,14 +134,22 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
             {q.typeLabel}
           </span>
         </div>
-        <button
-          onClick={onDone}
-          className={`rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
-            done ? "bg-grass text-white" : "bg-sky text-white"
-          }`}
-        >
-          {done ? "✅ 已完成" : "标记完成"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={next}
+            className="rounded-mega bg-cream px-4 py-2 font-bold text-ink-soft shadow-pop-sm btn-3d hover:bg-sky/10"
+          >
+            下一题 →
+          </button>
+          <button
+            onClick={onDone}
+            className={`rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
+              done ? "bg-grass text-white" : "bg-sky text-white"
+            }`}
+          >
+            {done ? "✅ 已完成" : "标记完成"}
+          </button>
+        </div>
       </div>
 
       {/* 范围选择 */}
@@ -283,6 +292,12 @@ function SenseTab({ onDone, done }: { onDone: () => void; done: boolean }) {
             ⭐ {score} 分
           </span>
           <button
+            onClick={newRound}
+            className="rounded-mega bg-cream px-4 py-2 font-bold text-ink-soft shadow-pop-sm btn-3d hover:bg-sky/10"
+          >
+            下一题 →
+          </button>
+          <button
             onClick={onDone}
             className={`rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
               done ? "bg-grass text-white" : "bg-sky text-white"
@@ -361,6 +376,7 @@ function ThinkTab({ onDone, done }: { onDone: () => void; done: boolean }) {
   const [idx, setIdx] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
+  const [showAnim, setShowAnim] = useState(false);
 
   const q = daily[idx];
   const answered = selected !== null;
@@ -380,6 +396,7 @@ function ThinkTab({ onDone, done }: { onDone: () => void; done: boolean }) {
     if (idx < daily.length - 1) {
       setIdx(idx + 1);
       setSelected(null);
+      setShowAnim(false);
     } else {
       onDone();
     }
@@ -396,21 +413,40 @@ function ThinkTab({ onDone, done }: { onDone: () => void; done: boolean }) {
             ⭐ {score} 分
           </span>
         </div>
-        <button
-          onClick={onDone}
-          className={`rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
-            done ? "bg-grass text-white" : "bg-sky text-white"
-          }`}
-        >
-          {done ? "✅ 已完成" : "标记完成"}
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={next}
+            className="rounded-mega bg-cream px-4 py-2 font-bold text-ink-soft shadow-pop-sm btn-3d hover:bg-sky/10"
+          >
+            下一题 →
+          </button>
+          <button
+            onClick={onDone}
+            className={`rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
+              done ? "bg-grass text-white" : "bg-sky text-white"
+            }`}
+          >
+            {done ? "✅ 已完成" : "标记完成"}
+          </button>
+        </div>
       </div>
 
       <div className="card p-8">
         <div className="text-center mb-6">
           <span className="text-5xl">{q.emoji}</span>
           <h2 className="font-cute text-2xl text-ink mt-2">{q.question}</h2>
+          <button
+            onClick={() => setShowAnim(!showAnim)}
+            className="mt-3 rounded-mega bg-grape/20 px-4 py-2 text-sm font-bold text-grape-dark"
+          >
+            {showAnim ? "🙈 收起讲解" : "🎬 动画讲解"}
+          </button>
         </div>
+        {showAnim && (
+          <div className="mb-6">
+            <ThinkExplainer q={q} />
+          </div>
+        )}
         <div className="grid grid-cols-2 gap-4">
           {q.options.map((opt, i) => (
             <button
