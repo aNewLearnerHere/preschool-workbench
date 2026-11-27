@@ -11,10 +11,11 @@ export interface MathQuestion {
   steps?: string[];
 }
 
-/** 生成 40 以内加法 */
-function genAdd(): MathQuestion {
-  const a = randInt(5, 25);
-  const b = randInt(5, 39 - a);
+/** 生成 max 以内加法 */
+function genAdd(max: number): MathQuestion {
+  const minOp = max <= 20 ? 2 : 5;
+  const a = randInt(minOp, max - minOp);
+  const b = randInt(minOp, max - a);
   return {
     id: Math.random().toString(36).slice(2),
     text: `${a} + ${b} = ?`,
@@ -24,9 +25,9 @@ function genAdd(): MathQuestion {
   };
 }
 
-/** 生成 40 以内减法 */
-function genSub(): MathQuestion {
-  const a = randInt(10, 39);
+/** 生成 max 以内减法 */
+function genSub(max: number): MathQuestion {
+  const a = randInt(Math.max(5, Math.ceil(max / 2)), max);
   const b = randInt(1, a);
   return {
     id: Math.random().toString(36).slice(2),
@@ -79,16 +80,20 @@ function genMake10(): MathQuestion {
   };
 }
 
-/** 生成一组题目 */
-export function genQuestions(count: number, type?: MathQuestion["type"]): MathQuestion[] {
-  const realTypes: MathQuestion["type"][] = type
-    ? [type]
-    : ["add", "sub", "break10", "make10"];
+/** 生成一组题目（max 为数值范围上限；破十/凑十法仅在 max>=20 时加入） */
+export function genQuestions(
+  count: number,
+  type?: MathQuestion["type"],
+  max = 40,
+): MathQuestion[] {
+  const pool: MathQuestion["type"][] =
+    max >= 20 ? ["add", "sub", "break10", "make10"] : ["add", "sub"];
+  const realTypes: MathQuestion["type"][] = type ? [type] : pool;
   const result: MathQuestion[] = [];
   for (let i = 0; i < count; i++) {
     const t = realTypes[i % realTypes.length];
-    if (t === "add") result.push(genAdd());
-    else if (t === "sub") result.push(genSub());
+    if (t === "add") result.push(genAdd(max));
+    else if (t === "sub") result.push(genSub(max));
     else if (t === "break10") result.push(genBreak10());
     else result.push(genMake10());
   }

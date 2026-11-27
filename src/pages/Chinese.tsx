@@ -1,6 +1,9 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 import PageHeader from "@/components/PageHeader";
 import PenCanvas from "@/components/PenCanvas";
+import CharPractice from "@/components/CharPractice";
+import ProximityGrid from "@/components/ProximityGrid";
 import { useCheckin } from "@/hooks/useCheckin";
 import { pickByDay, today } from "@/lib/utils";
 import {
@@ -9,6 +12,7 @@ import {
   dailyCharacters,
   pinyinItems,
   books,
+  type Character,
 } from "@/data/chinese";
 
 const tabs = [
@@ -22,12 +26,40 @@ const tabs = [
 
 export default function Chinese() {
   const [tab, setTab] = useState("poem");
+  const [practiceChar, setPracticeChar] = useState<Character | null>(null);
   const date = today();
   const poem = pickByDay(poems, date);
   const idiom = pickByDay(idioms, date);
   const chars = dailyCharacters(date);
   const book = pickByDay(books, date);
   const { check, isDone } = useCheckin();
+  const charGridRef = useRef<HTMLDivElement>(null);
+  const pinyinGridRef = useRef<HTMLDivElement>(null);
+
+  // GSAP stagger 入场：字卡像发牌一样逐个弹入
+  useEffect(() => {
+    const el =
+      tab === "char"
+        ? charGridRef.current
+        : tab === "pinyin"
+          ? pinyinGridRef.current
+          : null;
+    if (el) {
+      gsap.fromTo(
+        el.children,
+        { scale: 0, opacity: 0, rotation: -6 },
+        {
+          scale: 1,
+          opacity: 1,
+          rotation: 0,
+          duration: 0.45,
+          ease: "back.out(1.7)",
+          stagger: 0.06,
+          clearProps: "scale,rotation,opacity", // 播完清理内联样式，避免污染后续动效
+        },
+      );
+    }
+  }, [tab]);
 
   return (
     <div className="min-h-full p-6 space-y-5">
@@ -145,12 +177,12 @@ export default function Chinese() {
               {isDone("t3") ? "✅ 已认完" : "标记完成"}
             </button>
           </div>
-          <div className="grid grid-cols-5 gap-3">
+          <ProximityGrid ref={charGridRef} className="grid grid-cols-5 gap-3">
             {chars.map((c, i) => (
               <div
                 key={i}
-                className="card p-4 text-center hover:scale-105 transition-transform cursor-pointer"
-                style={{ animationDelay: `${i * 0.05}s` }}
+                onClick={() => setPracticeChar(c)}
+                className="card p-4 text-center cursor-pointer"
               >
                 <div className="font-cute text-5xl text-peach-dark">{c.char}</div>
                 <div className="text-sm text-sky-dark mt-1 font-mono">
@@ -162,9 +194,18 @@ export default function Chinese() {
                 <div className="text-[10px] text-ink-light mt-1">
                   {c.sentence}
                 </div>
+                <div className="mt-2 rounded-full bg-peach/10 px-2 py-0.5 text-[10px] font-bold text-peach-dark">
+                  ✍️ 点我练笔顺
+                </div>
               </div>
             ))}
-          </div>
+          </ProximityGrid>
+          {practiceChar && (
+            <CharPractice
+              charInfo={practiceChar}
+              onClose={() => setPracticeChar(null)}
+            />
+          )}
         </div>
       )}
 
@@ -221,12 +262,12 @@ export default function Chinese() {
               {isDone("t5") ? "✅ 已读" : "标记完成"}
             </button>
           </div>
-          <div className="grid grid-cols-4 gap-3">
+          <ProximityGrid
+            ref={pinyinGridRef}
+            className="grid grid-cols-4 gap-3"
+          >
             {pinyinItems.map((p, i) => (
-              <div
-                key={i}
-                className="card p-4 text-center hover:scale-105 transition-transform"
-              >
+              <div key={i} className="card p-4 text-center">
                 <div className="text-3xl mb-1">{p.emoji}</div>
                 <div className="flex items-center justify-center gap-1">
                   <span className="font-mono text-lg text-sky-dark font-bold">
@@ -240,7 +281,7 @@ export default function Chinese() {
                 <div className="font-cute text-3xl text-ink mt-1">{p.word}</div>
               </div>
             ))}
-          </div>
+          </ProximityGrid>
         </div>
       )}
 

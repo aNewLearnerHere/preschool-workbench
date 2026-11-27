@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import PageHeader from "@/components/PageHeader";
+import ProximityGrid from "@/components/ProximityGrid";
 import { useCheckin } from "@/hooks/useCheckin";
 import { exerciseTypes } from "@/data/math";
 
@@ -118,15 +119,15 @@ export default function Exercise() {
         <h2 className="font-cute text-xl text-ink mb-4">
           🏃 选择今天的运动项目
         </h2>
-        <div className="grid grid-cols-5 gap-3">
+        <ProximityGrid className="grid grid-cols-5 gap-3">
           {exerciseTypes.map((ex, i) => (
             <button
               key={i}
               onClick={() => toggleExercise(i)}
-              className={`rounded-blob p-4 text-center transition-all btn-3d ${
+              className={`rounded-blob p-4 text-center transition-colors btn-3d ${
                 selected.includes(i)
-                  ? "bg-gradient-to-br from-sun to-peach text-white shadow-pop-sm scale-105"
-                  : "bg-cream text-ink-soft hover:scale-105"
+                  ? "bg-gradient-to-br from-sun to-peach text-white shadow-pop-sm"
+                  : "bg-cream text-ink-soft"
               }`}
             >
               <div className="text-4xl mb-1">{ex.emoji}</div>
@@ -135,7 +136,7 @@ export default function Exercise() {
               <div className="text-[10px] opacity-70 mt-1">{ex.desc}</div>
             </button>
           ))}
-        </div>
+        </ProximityGrid>
         {selected.length > 0 && (
           <p className="mt-3 text-center text-sm text-grass-dark font-bold">
             已选 {selected.length} 项运动，预计{" "}

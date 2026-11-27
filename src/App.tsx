@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import gsap from "gsap";
 import Layout from "@/components/Layout";
 import Home from "@/pages/Home";
 import Chinese from "@/pages/Chinese";
@@ -14,6 +15,38 @@ import { speakText, stopSpeak, getReadableText } from "@/lib/utils";
 
 export default function App() {
   const [voiceOn, setVoiceOn] = useState(false);
+
+  // 全局按钮点击效果：按下回缩，松开 easeReverse 弹性回弹
+  useEffect(() => {
+    let pressed: HTMLElement | null = null;
+    const down = (e: PointerEvent) => {
+      const el = (e.target as HTMLElement).closest(
+        ".btn-3d",
+      ) as HTMLElement | null;
+      if (!el || (el as HTMLButtonElement).disabled) return;
+      if (el.closest("[data-proximity]")) return; // 交给 proximity 缩放，避免打架
+      pressed = el;
+      gsap.to(el, { scale: 0.92, duration: 0.12, ease: "power2.in" });
+    };
+    const release = () => {
+      if (!pressed) return;
+      gsap.to(pressed, {
+        scale: 1,
+        duration: 0.6,
+        ease: "elastic.out(1, 0.35)",
+      });
+      pressed = null;
+    };
+    document.addEventListener("pointerdown", down);
+    document.addEventListener("pointerup", release);
+    document.addEventListener("pointercancel", release);
+    return () => {
+      document.removeEventListener("pointerdown", down);
+      document.removeEventListener("pointerup", release);
+      document.removeEventListener("pointercancel", release);
+    };
+  }, []);
+
   const lastSpokenRef = useRef<string>("");
   const lastElRef = useRef<HTMLElement | null>(null);
   const hoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

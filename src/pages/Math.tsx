@@ -3,6 +3,9 @@ import PageHeader from "@/components/PageHeader";
 import { useCheckin } from "@/hooks/useCheckin";
 import { useStore } from "@/store/useStore";
 import { genQuestions, thinkingQuestions, type MathQuestion } from "@/data/math";
+import { cheerScreen, shakeScreen } from "@/components/FullScreenFeedback";
+import MathExplainer from "@/components/MathExplainer";
+import CompareExplainer from "@/components/CompareExplainer";
 import { shuffle, pickByDay, today, randInt } from "@/lib/utils";
 
 const tabs = [
@@ -21,7 +24,7 @@ export default function MathPage() {
       <PageHeader
         icon="🔢"
         title="数学冒险"
-        subtitle="40以内计算·破十法·凑十法·思维训练"
+        subtitle="10~100以内可选·破十法·凑十法·思维训练"
         color="sky"
       />
       <div className="flex gap-2">
@@ -50,13 +53,17 @@ export default function MathPage() {
 }
 
 // ===== 计算练习 =====
+const RANGES = [10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
+
 function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
-  const [questions, setQuestions] = useState<MathQuestion[]>(() => genQuestions(10));
+  const [range, setRange] = useState(40);
+  const [questions, setQuestions] = useState<MathQuestion[]>(() => genQuestions(10, undefined, 40));
   const [idx, setIdx] = useState(0);
   const [input, setInput] = useState("");
   const [result, setResult] = useState<"correct" | "wrong" | null>(null);
   const [score, setScore] = useState(0);
   const [showSteps, setShowSteps] = useState(false);
+  const [showAnim, setShowAnim] = useState(false);
   const addMathError = useStore((s) => s.addMathError);
 
   const q = questions[idx];
@@ -66,8 +73,10 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
     if (parseInt(input) === q.answer) {
       setResult("correct");
       setScore(score + 1);
+      cheerScreen();
     } else {
       setResult("wrong");
+      shakeScreen();
       addMathError({
         question: q.text,
         answer: String(q.answer),
@@ -83,18 +92,31 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
       setInput("");
       setResult(null);
       setShowSteps(false);
+      setShowAnim(false);
     } else {
       onDone();
     }
   };
 
   const restart = () => {
-    setQuestions(genQuestions(10));
+    setQuestions(genQuestions(10, undefined, range));
     setIdx(0);
     setInput("");
     setResult(null);
     setScore(0);
     setShowSteps(false);
+    setShowAnim(false);
+  };
+
+  const changeRange = (r: number) => {
+    setRange(r);
+    setQuestions(genQuestions(10, undefined, r));
+    setIdx(0);
+    setInput("");
+    setResult(null);
+    setScore(0);
+    setShowSteps(false);
+    setShowAnim(false);
   };
 
   return (
@@ -121,16 +143,47 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
         </button>
       </div>
 
+      {/* 范围选择 */}
+      <div className="card flex flex-wrap items-center gap-2 p-3">
+        <span className="text-sm font-bold text-ink-soft">🎯 出题范围：</span>
+        {RANGES.map((r) => (
+          <button
+            key={r}
+            onClick={() => changeRange(r)}
+            className={`rounded-full px-3 py-1.5 text-xs font-bold transition-all btn-3d ${
+              range === r
+                ? "bg-sky text-white shadow-pop-sm"
+                : "bg-cream text-ink-light hover:bg-sky/10"
+            }`}
+          >
+            {r} 以内
+          </button>
+        ))}
+      </div>
+
       <div className="card p-8 flex flex-col items-center">
         <div className="font-cute text-6xl text-ink mb-6">{q.text}</div>
 
-        {(q.type === "break10" || q.type === "make10") && (
+        <div className="mb-4 flex gap-2">
           <button
-            onClick={() => setShowSteps(!showSteps)}
-            className="mb-4 rounded-mega bg-grape/20 px-4 py-2 text-sm font-bold text-grape-dark"
+            onClick={() => setShowAnim(!showAnim)}
+            className="rounded-mega bg-sky/20 px-4 py-2 text-sm font-bold text-sky-dark"
           >
-            {showSteps ? "🙈 隐藏拆解" : "💡 查看" + q.typeLabel + "拆解"}
+            {showAnim ? "🙈 收起解析" : "🎬 动画解析"}
           </button>
+          {(q.type === "break10" || q.type === "make10") && (
+            <button
+              onClick={() => setShowSteps(!showSteps)}
+              className="rounded-mega bg-grape/20 px-4 py-2 text-sm font-bold text-grape-dark"
+            >
+              {showSteps ? "🙈 隐藏拆解" : "💡 查看" + q.typeLabel + "拆解"}
+            </button>
+          )}
+        </div>
+        {showAnim && (
+          <div className="mb-4 w-full max-w-md">
+            <MathExplainer q={q} />
+          </div>
         )}
         {showSteps && q.steps && (
           <div className="mb-4 rounded-mega bg-grape/10 p-4 space-y-1">
@@ -195,26 +248,30 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
 
 // ===== 数感星球 =====
 function SenseTab({ onDone, done }: { onDone: () => void; done: boolean }) {
-  const [game, setGame] = useState<"compare" | "order">("compare");
-  const [round, setRound] = useState(0);
-  const [a, setA] = useState(randInt(1, 40));
-  const [b, setB] = useState(randInt(1, 40));
+  const [a, setA] = useState(randInt(1, 20));
+  const [b, setB] = useState(randInt(1, 20));
   const [feedback, setFeedback] = useState<"correct" | "wrong" | null>(null);
   const [score, setScore] = useState(0);
+  const [showAnim, setShowAnim] = useState(false);
 
   const newRound = () => {
-    setA(randInt(1, 40));
-    setB(randInt(1, 40));
+    setA(randInt(1, 20));
+    setB(randInt(1, 20));
     setFeedback(null);
-    setRound(round + 1);
+    setShowAnim(false);
   };
 
   const answer = (op: ">" | "<" | "=") => {
+    if (feedback) return; // 已作答，留在原题
     const correct =
       (op === ">" && a > b) || (op === "<" && a < b) || (op === "=" && a === b);
     setFeedback(correct ? "correct" : "wrong");
-    if (correct) setScore(score + 1);
-    setTimeout(newRound, 1200);
+    if (correct) {
+      setScore(score + 1);
+      cheerScreen();
+    } else {
+      shakeScreen();
+    }
   };
 
   return (
@@ -246,8 +303,13 @@ function SenseTab({ onDone, done }: { onDone: () => void; done: boolean }) {
             {["<", ">", "="].map((op) => (
               <button
                 key={op}
-                onClick={() => answer(op as any)}
-                className="w-16 h-16 rounded-mega bg-sun text-white font-cute text-3xl shadow-pop-sm btn-3d hover:scale-110 transition-transform"
+                onClick={() => answer(op as ">" | "<" | "=")}
+                disabled={feedback !== null}
+                className={`w-16 h-16 rounded-mega font-cute text-3xl shadow-pop-sm btn-3d transition-all ${
+                  feedback !== null
+                    ? "bg-sun/40 text-white/70"
+                    : "bg-sun text-white"
+                }`}
               >
                 {op}
               </button>
@@ -257,9 +319,30 @@ function SenseTab({ onDone, done }: { onDone: () => void; done: boolean }) {
             {b}
           </div>
         </div>
+
+        <button
+          onClick={() => setShowAnim(!showAnim)}
+          className="mt-5 rounded-mega bg-grape/20 px-4 py-2 text-sm font-bold text-grape-dark"
+        >
+          {showAnim ? "🙈 收起解析" : "⚖️ 天平解析"}
+        </button>
+        {showAnim && (
+          <div className="mt-3 w-full max-w-md">
+            <CompareExplainer a={a} b={b} />
+          </div>
+        )}
+
         {feedback && (
-          <div className="mt-6 text-4xl animate-pop">
-            {feedback === "correct" ? "✅ 对啦！" : "❌ 再想想"}
+          <div className="mt-6 text-center animate-pop">
+            <div className="text-3xl">
+              {feedback === "correct" ? "✅ 对啦！" : "❌ 再想想"}
+            </div>
+            <button
+              onClick={newRound}
+              className="mt-3 rounded-mega bg-sky px-8 py-3 font-bold text-white shadow-pop-sm btn-3d"
+            >
+              下一题 →
+            </button>
           </div>
         )}
       </div>
@@ -285,7 +368,12 @@ function ThinkTab({ onDone, done }: { onDone: () => void; done: boolean }) {
   const choose = (i: number) => {
     if (answered) return;
     setSelected(i);
-    if (i === q.answer) setScore(score + 1);
+    if (i === q.answer) {
+      setScore(score + 1);
+      cheerScreen();
+    } else {
+      shakeScreen();
+    }
   };
 
   const next = () => {

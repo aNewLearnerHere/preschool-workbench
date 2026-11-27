@@ -1,38 +1,48 @@
-import { useEffect, useState } from "react";
+import gsap from "gsap";
 
-/** 撒星星动画：在指定位置弹出星星 */
+/** 撒星星动画：GSAP 抛物线爆发（比纯 CSS 更有物理感） */
 export function burstStars(x: number, y: number, count = 8) {
   const stars = ["⭐", "✨", "🌟", "💫"];
   for (let i = 0; i < count; i++) {
     const star = document.createElement("div");
     star.className = "star-fall";
     star.textContent = stars[Math.floor(Math.random() * stars.length)];
-    star.style.left = `${x + (Math.random() - 0.5) * 60}px`;
-    star.style.top = `${y + (Math.random() - 0.5) * 20}px`;
-    star.style.animationDelay = `${i * 0.05}s`;
+    star.style.left = `${x}px`;
+    star.style.top = `${y}px`;
     document.body.appendChild(star);
-    setTimeout(() => star.remove(), 1500);
+
+    // 先向上喷射，再带重力下落 + 旋转消散
+    gsap
+      .timeline({ onComplete: () => star.remove() })
+      .fromTo(
+        star,
+        { scale: 0.4, opacity: 1 },
+        {
+          x: (Math.random() - 0.5) * 200,
+          y: -80 - Math.random() * 120,
+          scale: 1.2,
+          rotation: (Math.random() - 0.5) * 180,
+          duration: 0.45,
+          ease: "power2.out",
+        },
+      )
+      .to(star, {
+        y: 220 + Math.random() * 120,
+        rotation: (Math.random() - 0.5) * 720,
+        scale: 0.8,
+        opacity: 0,
+        duration: 1,
+        ease: "power1.in",
+      });
   }
 }
 
-/** 全屏撒星庆祝 */
+/** 全屏撒星庆祝：多波次连续喷射 */
 export function celebrate() {
   const w = window.innerWidth;
   for (let i = 0; i < 30; i++) {
     setTimeout(() => {
-      burstStars(Math.random() * w, -20, 1);
-    }, i * 80);
+      burstStars(Math.random() * w, window.innerHeight * 0.25, 1);
+    }, i * 70);
   }
-}
-
-/** 一次性触发撒星并返回可见状态 */
-export function useStarBurst() {
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    if (active) {
-      const t = setTimeout(() => setActive(false), 1500);
-      return () => clearTimeout(t);
-    }
-  }, [active]);
-  return { active, fire: () => setActive(true) };
 }

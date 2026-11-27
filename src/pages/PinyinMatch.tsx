@@ -3,7 +3,8 @@ import { useNavigate } from "react-router-dom";
 import PageHeader from "@/components/PageHeader";
 import { pinyinMatchPairs } from "@/data/chinese";
 import { shuffle } from "@/lib/utils";
-import { burstStars } from "@/components/StarBurst";
+import { cheerScreen, shakeScreen } from "@/components/FullScreenFeedback";
+import ProximityGrid from "@/components/ProximityGrid";
 
 const TOTAL_LEVELS = 5;
 const PAIRS_PER_LEVEL = 4;
@@ -36,13 +37,14 @@ export default function PinyinMatch() {
       newMatched.add(ch);
       setMatched(newMatched);
       setScore(score + 10);
-      burstStars(window.innerWidth / 2, window.innerHeight / 2, 6);
+      cheerScreen();
       setSelectedPinyin(null);
       if (newMatched.size === pairs.length * 2) {
         setTimeout(() => nextLevel(), 800);
       }
     } else {
       setWrong(ch);
+      shakeScreen();
       setTimeout(() => setWrong(null), 600);
       setSelectedPinyin(null);
     }
@@ -129,47 +131,47 @@ export default function PinyinMatch() {
           {/* 拼音区 */}
           <div className="card p-6">
             <h3 className="font-cute text-lg text-ink-soft mb-3">① 选拼音</h3>
-            <div className="grid grid-cols-4 gap-3">
+            <ProximityGrid className="grid grid-cols-4 gap-3">
               {pinyinList.map((py) => (
                 <button
                   key={py}
                   onClick={() => onPinyinClick(py)}
                   disabled={matched.has(py)}
-                  className={`rounded-blob py-5 font-mono text-2xl font-bold transition-all btn-3d ${
+                  className={`rounded-blob py-5 font-mono text-2xl font-bold transition-colors btn-3d ${
                     matched.has(py)
                       ? "bg-grass/30 text-grass-dark opacity-50"
                       : selectedPinyin === py
-                      ? "bg-peach text-white scale-110 shadow-pop"
-                      : "bg-cream text-peach-dark hover:scale-105"
+                      ? "bg-peach text-white shadow-pop ring-4 ring-peach/40"
+                      : "bg-cream text-peach-dark"
                   }`}
                 >
                   {py}
                 </button>
               ))}
-            </div>
+            </ProximityGrid>
           </div>
 
           {/* 汉字区 */}
           <div className="card p-6">
             <h3 className="font-cute text-lg text-ink-soft mb-3">② 选汉字</h3>
-            <div className="grid grid-cols-4 gap-3">
+            <ProximityGrid className="grid grid-cols-4 gap-3">
               {charList.map((ch) => (
                 <button
                   key={ch}
                   onClick={() => onCharClick(ch)}
                   disabled={matched.has(ch)}
-                  className={`rounded-blob py-5 font-cute text-4xl transition-all btn-3d ${
+                  className={`rounded-blob py-5 font-cute text-4xl transition-colors btn-3d ${
                     matched.has(ch)
-                      ? "bg-grass text-white scale-105"
+                      ? "bg-grass text-white"
                       : wrong === ch
                       ? "bg-peach text-white animate-wiggle"
-                      : "bg-sky/10 text-sky-dark hover:scale-105"
+                      : "bg-sky/10 text-sky-dark"
                   }`}
                 >
                   {ch}
                 </button>
               ))}
-            </div>
+            </ProximityGrid>
           </div>
 
           <p className="text-center text-sm text-ink-light">
