@@ -34,6 +34,13 @@ export interface MathError {
   type: string;
 }
 
+/** 古诗/成语学习状态 */
+export interface LearnState {
+  learned: boolean; // 已学会
+  hard: boolean; // 背不会/学不会 标识
+  date: string; // 最近操作日期
+}
+
 interface AppState {
   tasks: TaskDef[];
   checkins: Record<string, Record<string, boolean>>;
@@ -41,6 +48,8 @@ interface AppState {
   rewards: RewardRule[];
   claimedRewards: RewardClaim[];
   mathErrors: MathError[];
+  poemProgress: Record<string, LearnState>;
+  idiomProgress: Record<string, LearnState>;
   currentDay: string;
 
   // 任务管理
@@ -66,6 +75,10 @@ interface AppState {
   // 错题
   addMathError: (q: Omit<MathError, "id" | "date">) => void;
   clearMathError: (id: string) => void;
+
+  // 古诗/成语学习进度
+  setPoemState: (id: string, patch: Partial<Omit<LearnState, "date">>) => void;
+  setIdiomState: (id: string, patch: Partial<Omit<LearnState, "date">>) => void;
 }
 
 const defaultTasks: TaskDef[] = [
@@ -74,10 +87,11 @@ const defaultTasks: TaskDef[] = [
   { id: "t3", name: "认汉字", module: "chinese", emoji: "✍️", active: true },
   { id: "t4", name: "控笔训练", module: "chinese", emoji: "🖌️", active: true },
   { id: "t5", name: "拼音拼读", module: "chinese", emoji: "🔤", active: true },
-  { id: "t6", name: "绘本阅读", module: "chinese", emoji: "📚", active: true },
+  { id: "t6", name: "绘本阅读", module: "chinese", emoji: "📚", active: false },
   { id: "t7", name: "计算练习", module: "math", emoji: "🔢", active: true },
   { id: "t8", name: "数感星球", module: "math", emoji: "🪐", active: true },
   { id: "t9", name: "思维练习", module: "math", emoji: "🧩", active: true },
+  { id: "t13", name: "写数字", module: "math", emoji: "✍️", active: true },
   { id: "t10", name: "每日英语", module: "english", emoji: "🌍", active: true },
   { id: "t11", name: "运动1小时", module: "exercise", emoji: "⚽", active: true },
   { id: "t12", name: "游戏闯关", module: "games", emoji: "🎮", active: true },
@@ -98,6 +112,8 @@ export const useStore = create<AppState>()(
       rewards: defaultRewards,
       claimedRewards: [],
       mathErrors: [],
+      poemProgress: {},
+      idiomProgress: {},
       currentDay: today(),
 
       addTask: (name, module, emoji) =>
@@ -209,6 +225,34 @@ export const useStore = create<AppState>()(
 
       clearMathError: (id) =>
         set((s) => ({ mathErrors: s.mathErrors.filter((e) => e.id !== id) })),
+
+      setPoemState: (id, patch) =>
+        set((s) => ({
+          poemProgress: {
+            ...s.poemProgress,
+            [id]: {
+              learned: false,
+              hard: false,
+              ...(s.poemProgress[id] || {}),
+              ...patch,
+              date: today(),
+            },
+          },
+        })),
+
+      setIdiomState: (id, patch) =>
+        set((s) => ({
+          idiomProgress: {
+            ...s.idiomProgress,
+            [id]: {
+              learned: false,
+              hard: false,
+              ...(s.idiomProgress[id] || {}),
+              ...patch,
+              date: today(),
+            },
+          },
+        })),
     }),
     {
       name: "magic-school-store",

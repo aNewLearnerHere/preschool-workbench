@@ -4,6 +4,7 @@ import PageHeader from "@/components/PageHeader";
 import { pinyinMatchPairs } from "@/data/chinese";
 import { shuffle } from "@/lib/utils";
 import { cheerScreen, shakeScreen } from "@/components/FullScreenFeedback";
+import { useAutoNext } from "@/hooks/useAutoNext";
 import ProximityGrid from "@/components/ProximityGrid";
 
 const TOTAL_LEVELS = 5;
@@ -40,7 +41,7 @@ export default function PinyinMatch() {
       cheerScreen();
       setSelectedPinyin(null);
       if (newMatched.size === pairs.length * 2) {
-        setTimeout(() => nextLevel(), 800);
+        autoNext.start(); // 全部配对成功：3 秒倒计时后进入下一关
       }
     } else {
       setWrong(ch);
@@ -51,6 +52,7 @@ export default function PinyinMatch() {
   };
 
   const nextLevel = () => {
+    autoNext.clear();
     if (level < TOTAL_LEVELS) {
       setLevel(level + 1);
       setPairs(shuffle(pinyinMatchPairs).slice(0, PAIRS_PER_LEVEL));
@@ -60,6 +62,8 @@ export default function PinyinMatch() {
       setLevel(TOTAL_LEVELS + 1); // 通关
     }
   };
+
+  const autoNext = useAutoNext(nextLevel);
 
   const restart = () => {
     setLevel(1);
@@ -174,11 +178,25 @@ export default function PinyinMatch() {
             </ProximityGrid>
           </div>
 
-          <p className="text-center text-sm text-ink-light">
-            {selectedPinyin
-              ? `已选拼音「${selectedPinyin}」，请点击对应的汉字`
-              : "👆 先点击一个拼音，再点击对应的汉字"}
-          </p>
+          {autoNext.countdown !== null ? (
+            <div className="text-center animate-pop">
+              <p className="font-cute text-xl text-grass-dark">
+                🎉 全部配对成功！{autoNext.countdown} 秒后进入下一关…
+              </p>
+              <button
+                onClick={nextLevel}
+                className="mt-2 rounded-mega bg-grass px-6 py-2 font-bold text-white shadow-pop-sm btn-3d"
+              >
+                立即进入 ({autoNext.countdown}) →
+              </button>
+            </div>
+          ) : (
+            <p className="text-center text-sm text-ink-light">
+              {selectedPinyin
+                ? `已选拼音「${selectedPinyin}」，请点击对应的汉字`
+                : "👆 先点击一个拼音，再点击对应的汉字"}
+            </p>
+          )}
         </>
       )}
     </div>

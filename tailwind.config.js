@@ -18,9 +18,9 @@ export default {
         ink: { DEFAULT: "#3D3D4E", soft: "#6B6B80", light: "#9B9BAF" },
       },
       fontFamily: {
-        cute: ['"ZCOOL KuaiLe"', "system-ui", "sans-serif"],
-        sans: ['"Noto Sans SC"', "system-ui", "sans-serif"],
-        fred: ['"Fredoka"', "system-ui", "sans-serif"],
+        cute: ['"PingFang SC"', '"Hiragino Sans GB"', '"Noto Sans SC"', '"Microsoft YaHei"', "system-ui", "sans-serif"],
+        sans: ['"PingFang SC"', '"Hiragino Sans GB"', '"Noto Sans SC"', '"Microsoft YaHei"', "system-ui", "sans-serif"],
+        fred: ['"Fredoka"', '"PingFang SC"', "system-ui", "sans-serif"],
       },
       borderRadius: {
         blob: "2rem",

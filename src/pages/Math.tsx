@@ -1,18 +1,23 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import PageHeader from "@/components/PageHeader";
 import { useCheckin } from "@/hooks/useCheckin";
 import { useStore } from "@/store/useStore";
 import { genQuestions, thinkingQuestions, type MathQuestion } from "@/data/math";
 import { cheerScreen, shakeScreen } from "@/components/FullScreenFeedback";
+import { useAutoNext } from "@/hooks/useAutoNext";
+import { useVoiceOn } from "@/lib/voiceState";
+import { playVoiceFile, stopVoiceFile } from "@/lib/feedbackVoice";
 import MathExplainer from "@/components/MathExplainer";
 import CompareExplainer from "@/components/CompareExplainer";
 import ThinkExplainer from "@/components/ThinkExplainer";
+import NumberWriteTab from "@/components/NumberWriteTab";
 import { shuffle, pickByDay, today, randInt } from "@/lib/utils";
 
 const tabs = [
   { key: "calc", label: "计算练习", icon: "🔢" },
   { key: "sense", label: "数感星球", icon: "🪐" },
   { key: "think", label: "思维练习", icon: "🧩" },
+  { key: "write", label: "写数字", icon: "✍️" },
   { key: "error", label: "错题本", icon: "📝" },
 ];
 
@@ -48,6 +53,7 @@ export default function MathPage() {
       {tab === "calc" && <CalcTab onDone={() => check("t7", "计算练习")} done={isDone("t7")} />}
       {tab === "sense" && <SenseTab onDone={() => check("t8", "数感星球")} done={isDone("t8")} />}
       {tab === "think" && <ThinkTab onDone={() => check("t9", "思维练习")} done={isDone("t9")} />}
+      {tab === "write" && <NumberWriteTab />}
       {tab === "error" && <ErrorTab />}
     </div>
   );
@@ -75,6 +81,7 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
       setResult("correct");
       setScore(score + 1);
       cheerScreen();
+      autoNext.start(); // 答对：3 秒倒计时后自动下一题
     } else {
       setResult("wrong");
       shakeScreen();
@@ -84,10 +91,12 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
         userAnswer: input,
         type: q.typeLabel,
       });
+      // 答错：停在原题，不启动倒计时
     }
   };
 
   const next = () => {
+    autoNext.clear();
     if (idx < questions.length - 1) {
       setIdx(idx + 1);
       setInput("");
@@ -99,7 +108,10 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
     }
   };
 
+  const autoNext = useAutoNext(next);
+
   const restart = () => {
+    autoNext.clear();
     setQuestions(genQuestions(10, undefined, range));
     setIdx(0);
     setInput("");
@@ -110,6 +122,7 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
   };
 
   const changeRange = (r: number) => {
+    autoNext.clear();
     setRange(r);
     setQuestions(genQuestions(10, undefined, r));
     setIdx(0);
@@ -228,11 +241,20 @@ function CalcTab({ onDone, done }: { onDone: () => void; done: boolean }) {
             <p className={`font-cute text-2xl ${result === "correct" ? "text-grass-dark" : "text-peach-dark"}`}>
               {result === "correct" ? "答对啦！" : `答案是 ${q.answer}`}
             </p>
+            {result === "correct" && autoNext.countdown !== null && (
+              <p className="mt-2 text-sm font-bold text-ink-light">
+                ⏳ {autoNext.countdown} 秒后自动进入下一题…
+              </p>
+            )}
             <button
               onClick={next}
               className="mt-4 rounded-mega bg-sun px-8 py-3 font-bold text-white shadow-pop-sm btn-3d"
             >
-              {idx < questions.length - 1 ? "下一题 →" : "🎉 完成！"}
+              {idx < questions.length - 1
+                ? autoNext.countdown !== null
+                  ? `下一题 (${autoNext.countdown}) →`
+                  : "下一题 →"
+                : "🎉 完成！"}
             </button>
           </div>
         )}
@@ -264,11 +286,14 @@ function SenseTab({ onDone, done }: { onDone: () => void; done: boolean }) {
   const [showAnim, setShowAnim] = useState(false);
 
   const newRound = () => {
+    autoNext.clear();
     setA(randInt(1, 20));
     setB(randInt(1, 20));
     setFeedback(null);
     setShowAnim(false);
   };
+
+  const autoNext = useAutoNext(newRound);
 
   const answer = (op: ">" | "<" | "=") => {
     if (feedback) return; // 已作答，留在原题
@@ -278,8 +303,9 @@ function SenseTab({ onDone, done }: { onDone: () => void; done: boolean }) {
     if (correct) {
       setScore(score + 1);
       cheerScreen();
+      autoNext.start(); // 答对：3 秒倒计时后自动下一题
     } else {
-      shakeScreen();
+      shakeScreen(); // 答错：停在原题
     }
   };
 
@@ -352,11 +378,18 @@ function SenseTab({ onDone, done }: { onDone: () => void; done: boolean }) {
             <div className="text-3xl">
               {feedback === "correct" ? "✅ 对啦！" : "❌ 再想想"}
             </div>
+            {feedback === "correct" && autoNext.countdown !== null && (
+              <p className="mt-2 text-sm font-bold text-ink-light">
+                ⏳ {autoNext.countdown} 秒后自动进入下一题…
+              </p>
+            )}
             <button
               onClick={newRound}
               className="mt-3 rounded-mega bg-sky px-8 py-3 font-bold text-white shadow-pop-sm btn-3d"
             >
-              下一题 →
+              {autoNext.countdown !== null
+                ? `下一题 (${autoNext.countdown}) →`
+                : "下一题 →"}
             </button>
           </div>
         )}
@@ -381,18 +414,30 @@ function ThinkTab({ onDone, done }: { onDone: () => void; done: boolean }) {
   const q = daily[idx];
   const answered = selected !== null;
 
+  // 语音开启时：自动朗读题干（真人预录）
+  const voiceOn = useVoiceOn();
+  useEffect(() => {
+    if (!voiceOn) return;
+    const qi = thinkingQuestions.indexOf(q);
+    if (qi < 0) return;
+    playVoiceFile(`${import.meta.env.BASE_URL}audio/think/q${qi}.mp3`);
+    return () => stopVoiceFile();
+  }, [idx, voiceOn]);
+
   const choose = (i: number) => {
     if (answered) return;
     setSelected(i);
     if (i === q.answer) {
       setScore(score + 1);
       cheerScreen();
+      autoNext.start(); // 答对：3 秒倒计时后自动下一题
     } else {
-      shakeScreen();
+      shakeScreen(); // 答错：停在原题
     }
   };
 
   const next = () => {
+    autoNext.clear();
     if (idx < daily.length - 1) {
       setIdx(idx + 1);
       setSelected(null);
@@ -401,6 +446,8 @@ function ThinkTab({ onDone, done }: { onDone: () => void; done: boolean }) {
       onDone();
     }
   };
+
+  const autoNext = useAutoNext(next);
 
   return (
     <div className="space-y-4 animate-slide-up">
@@ -473,11 +520,20 @@ function ThinkTab({ onDone, done }: { onDone: () => void; done: boolean }) {
               {selected === q.answer ? "🎉 答对啦！" : `💡 答案是 ${q.options[q.answer]}`}
             </p>
             <p className="text-sm text-ink-light mt-1">提示：{q.hint}</p>
+            {selected === q.answer && autoNext.countdown !== null && (
+              <p className="mt-2 text-sm font-bold text-ink-light">
+                ⏳ {autoNext.countdown} 秒后自动进入下一题…
+              </p>
+            )}
             <button
               onClick={next}
               className="mt-3 rounded-mega bg-sun px-6 py-2 font-bold text-white shadow-pop-sm btn-3d"
             >
-              {idx < daily.length - 1 ? "下一题 →" : "🎉 完成！"}
+              {idx < daily.length - 1
+                ? autoNext.countdown !== null
+                  ? `下一题 (${autoNext.countdown}) →`
+                  : "下一题 →"
+                : "🎉 完成！"}
             </button>
           </div>
         )}

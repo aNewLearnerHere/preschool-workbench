@@ -4,16 +4,12 @@ import PageHeader from "@/components/PageHeader";
 import PenCanvas from "@/components/PenCanvas";
 import CharPractice from "@/components/CharPractice";
 import ProximityGrid from "@/components/ProximityGrid";
+import PoemTab from "@/components/PoemTab";
+import IdiomTab from "@/components/IdiomTab";
+import PinyinTab from "@/components/PinyinTab";
 import { useCheckin } from "@/hooks/useCheckin";
-import { pickByDay, today } from "@/lib/utils";
-import {
-  poems,
-  idioms,
-  dailyCharacters,
-  pinyinItems,
-  books,
-  type Character,
-} from "@/data/chinese";
+import { today } from "@/lib/utils";
+import { dailyCharacters, type Character } from "@/data/chinese";
 
 const tabs = [
   { key: "poem", label: "古诗背诵", icon: "📜" },
@@ -21,29 +17,19 @@ const tabs = [
   { key: "char", label: "每日识字", icon: "✍️" },
   { key: "pen", label: "控笔训练", icon: "🖌️" },
   { key: "pinyin", label: "拼音拼读", icon: "🔤" },
-  { key: "book", label: "绘本阅读", icon: "📚" },
 ];
 
 export default function Chinese() {
   const [tab, setTab] = useState("poem");
   const [practiceChar, setPracticeChar] = useState<Character | null>(null);
   const date = today();
-  const poem = pickByDay(poems, date);
-  const idiom = pickByDay(idioms, date);
   const chars = dailyCharacters(date);
-  const book = pickByDay(books, date);
   const { check, isDone } = useCheckin();
   const charGridRef = useRef<HTMLDivElement>(null);
-  const pinyinGridRef = useRef<HTMLDivElement>(null);
 
   // GSAP stagger 入场：字卡像发牌一样逐个弹入
   useEffect(() => {
-    const el =
-      tab === "char"
-        ? charGridRef.current
-        : tab === "pinyin"
-          ? pinyinGridRef.current
-          : null;
+    const el = tab === "char" ? charGridRef.current : null;
     if (el) {
       gsap.fromTo(
         el.children,
@@ -66,7 +52,7 @@ export default function Chinese() {
       <PageHeader
         icon="📖"
         title="语文乐园"
-        subtitle="每天30分钟，古诗·成语·识字·拼音·阅读"
+        subtitle="每天30分钟，古诗·成语·识字·拼音"
         color="peach"
       />
 
@@ -88,82 +74,8 @@ export default function Chinese() {
         ))}
       </div>
 
-      {/* 古诗 */}
-      {tab === "poem" && (
-        <div className="space-y-4 animate-slide-up">
-          <div className="card overflow-hidden">
-            <div className="bg-gradient-to-r from-peach to-sun p-5 text-white">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="font-cute text-3xl drop-shadow">{poem.title}</h2>
-                  <p className="text-sm text-white/85">
-                    【{poem.dynasty}】{poem.author}
-                  </p>
-                </div>
-                <button
-                  onClick={() => check("t1", "背古诗")}
-                  className={`rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
-                    isDone("t1") ? "bg-grass text-white" : "bg-white text-peach"
-                  }`}
-                >
-                  {isDone("t1") ? "✅ 已背诵" : "标记已背"}
-                </button>
-              </div>
-            </div>
-            <div className="p-8 space-y-4">
-              {poem.lines.map((line, i) => (
-                <div key={i} className="text-center">
-                  <p className="text-lg text-sky-dark tracking-wider font-mono">
-                    {poem.pinyin[i]}
-                  </p>
-                  <p className="font-cute inline-block cursor-pointer select-none text-3xl text-ink mt-1 transition-all duration-300 hover:scale-125 hover:text-peach-dark active:scale-125 active:text-peach-dark">
-                    {line}
-                  </p>
-                </div>
-              ))}
-              <div className="mt-4 rounded-mega bg-cream p-4">
-                <p className="text-sm text-ink-soft">
-                  <span className="font-bold text-peach-dark">💡 释义：</span>
-                  {poem.meaning}
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 成语 */}
-      {tab === "idiom" && (
-        <div className="card overflow-hidden animate-slide-up">
-          <div className="bg-gradient-to-r from-peach to-peach-dark p-5 text-white">
-            <div className="flex items-center gap-4">
-              <span className="text-5xl">{idiom.emoji}</span>
-              <div>
-                <h2 className="font-cute text-3xl drop-shadow">{idiom.name}</h2>
-                <p className="text-sm text-white/85">成语故事</p>
-              </div>
-              <button
-                onClick={() => check("t2", "学成语")}
-                className={`ml-auto rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
-                  isDone("t2") ? "bg-grass text-white" : "bg-white text-peach"
-                }`}
-              >
-                {isDone("t2") ? "✅ 已学" : "已学会"}
-              </button>
-            </div>
-          </div>
-          <div className="p-6 space-y-4">
-            <div className="rounded-mega bg-cream p-5">
-              <h3 className="font-bold text-peach-dark mb-2">📖 故事</h3>
-              <p className="text-ink-soft leading-relaxed">{idiom.story}</p>
-            </div>
-            <div className="rounded-mega bg-sun/10 p-5">
-              <h3 className="font-bold text-sun-dark mb-2">💡 寓意</h3>
-              <p className="text-ink-soft leading-relaxed">{idiom.meaning}</p>
-            </div>
-          </div>
-        </div>
-      )}
+      {tab === "poem" && <PoemTab />}
+      {tab === "idiom" && <IdiomTab />}
 
       {/* 识字 */}
       {tab === "char" && (
@@ -250,76 +162,7 @@ export default function Chinese() {
         </div>
       )}
 
-      {/* 拼音 */}
-      {tab === "pinyin" && (
-        <div className="space-y-4 animate-slide-up">
-          <div className="flex items-center justify-between">
-            <h2 className="font-cute text-xl text-ink">拼音拼读卡</h2>
-            <button
-              onClick={() => check("t5", "拼音拼读")}
-              className={`rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
-                isDone("t5") ? "bg-grass text-white" : "bg-peach text-white"
-              }`}
-            >
-              {isDone("t5") ? "✅ 已读" : "标记完成"}
-            </button>
-          </div>
-          <ProximityGrid
-            ref={pinyinGridRef}
-            className="grid grid-cols-4 gap-3"
-          >
-            {pinyinItems.map((p, i) => (
-              <div key={i} className="card p-4 text-center">
-                <div className="text-3xl mb-1">{p.emoji}</div>
-                <div className="flex items-center justify-center gap-1">
-                  <span className="font-mono text-lg text-sky-dark font-bold">
-                    {p.initial}
-                  </span>
-                  <span className="text-ink-light">+</span>
-                  <span className="font-mono text-lg text-peach-dark font-bold">
-                    {p.final}
-                  </span>
-                </div>
-                <div className="font-cute text-3xl text-ink mt-1">{p.word}</div>
-              </div>
-            ))}
-          </ProximityGrid>
-        </div>
-      )}
-
-      {/* 绘本 */}
-      {tab === "book" && (
-        <div className="card overflow-hidden animate-slide-up">
-          <div className="bg-gradient-to-r from-peach to-grape p-5 text-white">
-            <div className="flex items-center gap-4">
-              <span className="text-5xl">{book.emoji}</span>
-              <div>
-                <h2 className="font-cute text-3xl drop-shadow">{book.title}</h2>
-                <p className="text-sm text-white/85">作者：{book.author}</p>
-              </div>
-              <button
-                onClick={() => check("t6", "绘本阅读")}
-                className={`ml-auto rounded-mega px-4 py-2 font-bold shadow-pop-sm btn-3d ${
-                  isDone("t6") ? "bg-grass text-white" : "bg-white text-peach"
-                }`}
-              >
-                {isDone("t6") ? "✅ 已读" : "已读完"}
-              </button>
-            </div>
-          </div>
-          <div className="p-6">
-            <div className="rounded-mega bg-cream p-5">
-              <h3 className="font-bold text-peach-dark mb-2">📖 故事简介</h3>
-              <p className="text-ink-soft leading-relaxed text-lg">
-                {book.summary}
-              </p>
-            </div>
-            <p className="mt-4 text-center text-sm text-ink-light">
-              🌟 和爸爸妈妈一起读绘本，享受温馨的阅读时光吧！
-            </p>
-          </div>
-        </div>
-      )}
+      {tab === "pinyin" && <PinyinTab />}
     </div>
   );
 }

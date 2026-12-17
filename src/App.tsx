@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import gsap from "gsap";
 import Layout from "@/components/Layout";
@@ -12,9 +12,10 @@ import PinyinMatch from "@/pages/PinyinMatch";
 import CatchGoose from "@/pages/CatchGoose";
 import Rewards from "@/pages/Rewards";
 import { speakText, stopSpeak, getReadableText } from "@/lib/utils";
+import { useVoiceOn, setVoiceOn } from "@/lib/voiceState";
 
 export default function App() {
-  const [voiceOn, setVoiceOn] = useState(false);
+  const voiceOn = useVoiceOn();
 
   // 全局按钮点击效果：按下回缩，松开 easeReverse 弹性回弹
   useEffect(() => {

@@ -1,7 +1,9 @@
 import gsap from "gsap";
+import { playPraiseVoice, playEncourageVoice } from "@/lib/feedbackVoice";
 
 /** 满屏庆祝：鼓掌鲜花彩带雨 + 居中 🎉 弹出（答对题目时） */
 export function cheerScreen() {
+  playPraiseVoice();
   const overlay = document.createElement("div");
   overlay.style.cssText =
     "position:fixed;inset:0;z-index:9998;pointer-events:none;overflow:hidden";
@@ -59,6 +61,7 @@ export function cheerScreen() {
 
 /** 全屏抖动 + 居中苦脸放大（答错题目时，温和版：不吓人，带鼓励） */
 export function shakeScreen() {
+  playEncourageVoice();
   // 页面整体快速抖动
   gsap.fromTo(
     "#root",

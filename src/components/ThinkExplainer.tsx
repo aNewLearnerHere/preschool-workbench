@@ -1,7 +1,9 @@
 // 思维题动画讲解：数列规律题用积木推演（每项 = 前一项 + d，新增积木高亮），其余题用提示动画
 import { useEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
-import type { ThinkingQuestion } from "@/data/math";
+import { thinkingQuestions, type ThinkingQuestion } from "@/data/math";
+import { useVoiceOn } from "@/lib/voiceState";
+import { playVoiceFile, stopVoiceFile } from "@/lib/feedbackVoice";
 
 interface Seq {
   terms: (number | null)[]; // null 为问号位
@@ -36,6 +38,11 @@ export default function ThinkExplainer({ q }: { q: ThinkingQuestion }) {
   const [playing, setPlaying] = useState(false);
 
   const seq = useMemo(() => parseSequence(q.question), [q]);
+
+  // 语音开启时：讲解动画同步播放预录讲解词
+  const voiceOn = useVoiceOn();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const qIndex = useMemo(() => thinkingQuestions.indexOf(q), [q]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -112,9 +119,15 @@ export default function ThinkExplainer({ q }: { q: ThinkingQuestion }) {
     tlRef.current = tl;
     setPlaying(true);
     tl.play();
-    return () => { tl.kill(); };
+    // 同步播放讲解语音
+    if (voiceOn && qIndex >= 0) {
+      audioRef.current = playVoiceFile(
+        `${import.meta.env.BASE_URL}audio/think/q${qIndex}_explain.mp3`,
+      );
+    }
+    return () => { tl.kill(); stopVoiceFile(); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+  }, [q, voiceOn]);
 
   const applySpeed = (s: number) => {
     setSpeed(s);
@@ -125,6 +138,11 @@ export default function ThinkExplainer({ q }: { q: ThinkingQuestion }) {
     setPlaying(true);
     tlRef.current?.timeScale(speed);
     tlRef.current?.restart();
+    if (voiceOn && qIndex >= 0) {
+      audioRef.current = playVoiceFile(
+        `${import.meta.env.BASE_URL}audio/think/q${qIndex}_explain.mp3`,
+      );
+    }
   };
 
   const block = (cls: string, attr: "data-blue" | "data-orange", key: number) => (
